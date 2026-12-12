@@ -26,9 +26,8 @@ jobs:
       - name: Update gist
         run: node index.js
         env:
-          LASTFM_KEY: ${{ secrets.LASTFM_KEY }}
+          LB_USERNAME: svnsvnsvn
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          LFMUSERNAME: ${{ secrets.LFMUSERNAME }}
           GIST_ID: ${{ secrets.GIST_ID }}
 
       - name: Keep schedule alive
