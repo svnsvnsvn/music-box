@@ -30,6 +30,9 @@ async function main() {
 
   const data = await fetch(API);
   const json = await data.json();
+  if (json.error || !json.topartists) {
+    throw new Error(`Last.fm error: ${json.message || JSON.stringify(json)}`);
+  }
 
   let gist;
   try {
@@ -37,7 +40,7 @@ async function main() {
       gist_id: gistID,
     });
   } catch (error) {
-    console.error(`music-box ran into an issue getting your Gist:\n${error}`);
+    throw new Error(`music-box could not read your gist (check GIST_ID and GH_TOKEN):\n${error}`);
   }
 
   const numArtitst = Math.min(10, json.topartists.artist.length);
@@ -81,7 +84,7 @@ async function main() {
       },
     });
   } catch (error) {
-    console.error(`Unable to update gist\n${error}`);
+    throw new Error(`Unable to update gist (GH_TOKEN may be expired or missing the gist scope):\n${error}`);
   }
 }
 
@@ -111,7 +114,8 @@ async function updateGist() {
   }
 }
 
-(async () => {
-  await main();
-})();
+main().catch((error) => {
+  console.error(error.message || error);
+  process.exit(1);
+});
 
