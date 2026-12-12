@@ -32,4 +32,7 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID }}
 
       - name: Keep schedule alive
-        uses: gautamkrishnar/keepalive-workflow@v2
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/music-box.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
