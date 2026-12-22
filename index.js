@@ -9,6 +9,10 @@ const { GIST_ID: gistId, GH_TOKEN: githubToken, LB_USERNAME: user, DRY_RUN } = p
 const API = "https://api.listenbrainz.org/1/user";
 const WEEK = 7 * 24 * 60 * 60;
 
+// ListenBrainz being down is not ours to fix: keep last week's list in the gist
+// and let the next scheduled run fill it in once ListenBrainz is back.
+class ListenBrainzDown extends Error {}
+
 async function getWeekOfListens(username) {
   const since = Math.floor(Date.now() / 1000) - WEEK;
   const listens = [];
@@ -16,7 +20,13 @@ async function getWeekOfListens(username) {
   for (let page = 0; page < 20; page++) {
     const url = `${API}/${encodeURIComponent(username)}/listens?count=1000&min_ts=${since}` +
       (maxTs ? `&max_ts=${maxTs}` : "");
-    const res = await fetch(url);
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (error) {
+      throw new ListenBrainzDown(`could not reach it (${error.message})`);
+    }
+    if (res.status >= 500 || res.status === 429) throw new ListenBrainzDown(`it answered ${res.status}`);
     if (!res.ok) throw new Error(`ListenBrainz error ${res.status}: ${await res.text()}`);
     const batch = (await res.json()).payload.listens.filter((l) => l.listened_at >= since);
     if (!batch.length) break;
@@ -95,6 +105,10 @@ async function main() {
 }
 
 main().catch((error) => {
+  if (error instanceof ListenBrainzDown) {
+    console.log(`ListenBrainz is down right now: ${error.message}. Leaving the gist as it is; the next run will try again.`);
+    return;
+  }
   console.error(error.message || error);
   process.exit(1);
 });

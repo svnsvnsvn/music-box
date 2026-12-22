@@ -2,7 +2,8 @@ name: music-box
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    # every 6 hours, so a ListenBrainz outage only delays the box instead of skipping a day
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
